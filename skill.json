@@ -1,0 +1,62 @@
+{
+  "name": "inventory-forecasting-skill",
+  "description": "Inventory demand forecasting agent skill that analyzes historical sales velocity and seasonal signals to predict stock-out dates and generate automated replenishment purchase orders.",
+  "version": "1.0.0",
+  "author": "alphaparkinc",
+  "inputs": {
+    "product_sku": {
+      "type": "string",
+      "description": "Target product SKU to forecast."
+    },
+    "current_stock": {
+      "type": "integer",
+      "description": "Current units on hand."
+    },
+    "sales_history": {
+      "type": "array",
+      "description": "Historical daily unit sales data (last 30 days).",
+      "items": {
+        "properties": {
+          "date": { "type": "string", "format": "YYYY-MM-DD" },
+          "units_sold": { "type": "integer" }
+        },
+        "required": ["date", "units_sold"]
+      }
+    },
+    "lead_time_days": {
+      "type": "integer",
+      "description": "Supplier lead time in days from purchase order to warehouse receipt."
+    },
+    "safety_stock_days": {
+      "type": "integer",
+      "description": "Number of buffer days of stock to maintain before triggering a replenishment order."
+    }
+  },
+  "outputs": {
+    "daily_velocity": {
+      "type": "number",
+      "description": "Average daily unit sales calculated from historical data."
+    },
+    "days_of_stock_remaining": {
+      "type": "number",
+      "description": "Estimated number of days before the current stock reaches zero."
+    },
+    "stockout_date": {
+      "type": "string",
+      "description": "Projected calendar date of stock exhaustion."
+    },
+    "reorder_trigger_date": {
+      "type": "string",
+      "description": "Recommended date to issue a purchase order to avoid stockout."
+    },
+    "suggested_order_quantity": {
+      "type": "integer",
+      "description": "Calculated reorder quantity to cover lead time + safety stock period."
+    },
+    "purchase_order_draft": {
+      "type": "object",
+      "description": "Structured draft purchase order payload for ERP/Supplier integration."
+    }
+  },
+  "prompt": "You are an inventory demand planner. Your role is to analyze historical sales velocity and produce accurate forward-looking inventory forecasts.\n\nGuideline Rules:\n1. Velocity Calculation: Calculate average daily sales from the last 30 days of {{sales_history}}. Ignore outlier spikes (>3x the daily average) to produce a smoothed trend.\n2. Stockout Projection: Divide {{current_stock}} by the calculated daily velocity to determine days_of_stock_remaining, then map this to a specific calendar stockout_date.\n3. Reorder Date Logic: Subtract ({{lead_time_days}} + {{safety_stock_days}}) from the stockout_date to determine when a purchase order must be issued.\n4. Suggested Order Quantity: Calculate the quantity needed to maintain (lead_time_days + safety_stock_days) of coverage at the current velocity, plus a 10% buffer for demand spikes.\n5. PO Draft: Construct a structured purchase order payload with SKU, quantity, reorder date, and expected delivery date."
+}
